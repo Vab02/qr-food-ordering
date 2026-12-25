@@ -1,38 +1,45 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import HomePage from './pages/HomePage.jsx';
+import MenuPage from './pages/MenuPage.jsx';
+import TrackOrderPage from './pages/TrackOrderPage.jsx';
+import KitchenPage from './pages/KitchenPage.jsx';
+import AdminPage from './pages/AdminPage.jsx';
+
+function getCurrentRoute() {
+  return window.location.pathname + window.location.search;
+}
 
 function App() {
-  const [status, setStatus] = useState('Checking backend...');
-  const [error, setError] = useState(null);
+  const [route, setRoute] = useState(getCurrentRoute);
 
   useEffect(() => {
-    fetch('/api/health')
-      .then((res) => {
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status}`);
-        }
-        return res.json();
-      })
-      .then((data) => {
-        setStatus(`Backend is ${data.status} (${data.service})`);
-      })
-      .catch((err) => {
-        setError(`Could not reach backend: ${err.message}`);
-      });
+    const handlePopState = () => setRoute(getCurrentRoute());
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
-  return (
-    <main className="page">
-      <div className="card">
-        <h1>QR Food Ordering</h1>
-        <p className="subtitle">Step 1: Project setup check</p>
-        {error ? (
-          <p className="badge badge-error">{error}</p>
-        ) : (
-          <p className="badge badge-ok">{status}</p>
-        )}
-      </div>
-    </main>
-  );
+  const navigate = useCallback((to) => {
+    window.history.pushState({}, '', to);
+    setRoute(getCurrentRoute());
+    window.scrollTo({ top: 0 });
+  }, []);
+
+  const pathname = route.split('?')[0];
+
+  if (pathname === '/menu') {
+    return <MenuPage key={route} navigate={navigate} />;
+  }
+  if (pathname.startsWith('/track/')) {
+    const trackingToken = decodeURIComponent(pathname.replace('/track/', ''));
+    return <TrackOrderPage key={trackingToken} trackingToken={trackingToken} navigate={navigate} />;
+  }
+  if (pathname === '/kitchen') {
+    return <KitchenPage navigate={navigate} />;
+  }
+  if (pathname === '/admin') {
+    return <AdminPage navigate={navigate} />;
+  }
+  return <HomePage navigate={navigate} />;
 }
 
 export default App;

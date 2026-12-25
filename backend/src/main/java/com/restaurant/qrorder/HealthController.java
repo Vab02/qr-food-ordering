@@ -13,7 +13,6 @@ public class HealthController {
     public Map<String, String> health() {
         return Map.of(
                 "status", "ok",
-                "service", "qr-order-backend"
-        );
+                "service", "qr-order-backend");
     }
 }
